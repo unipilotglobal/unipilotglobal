@@ -1,0 +1,29 @@
+# UNIPILOT GLOBAL: copies the daily opportunity list made by the UniPilot bot (repository uni-bot) into this website,
+# so the home page can show "New opportunities today". Runs a few times a day and whenever you press "Run workflow".
+# Nothing secret is needed: the bot's list is public. If the list can't be read or looks wrong, nothing changes.
+name: Daily opportunities
+on:
+  schedule:
+    - cron: '35 2,5,9,14 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: site-pages
+  cancel-in-progress: false
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the bot's list
+        run: |
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/unipilotglobal/uni-bot/main/config/daily-opportunities.json -o /tmp/daily.json
+          python3 -c "import json; d=json.load(open('/tmp/daily.json')); assert isinstance(d.get('days'), list) and d['days'], 'empty list'; print(len(d['days'][0]['items']), 'items for', d['days'][0]['date'])"
+          mkdir -p data && cp /tmp/daily.json data/daily-opportunities.json
+      - name: Save it if it changed
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add data/daily-opportunities.json
+          git diff --staged --quiet || (git commit -m "Daily opportunities" && git pull --rebase && git push)
