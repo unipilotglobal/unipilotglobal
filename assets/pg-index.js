@@ -32,3 +32,88 @@ UP.boot('home', U => {
   $('#revL').innerHTML = D.reviews.length ? D.reviews.slice(0, 12).map(U.reviewCard).join('') : '<div class="box c" style="grid-column:1/-1"><h3>Studied with us? Tell the next student how it went.</h3><p class="mute">Reviews are checked by our team before they are published.</p><a class="btn" href="reviews.html#rf">Write a review</a></div>'; U.car($('#revL'));
   const nw = D.news.slice().sort((a, b) => b.pin - a.pin || b.date.localeCompare(a.date)).slice(0, 3); $('#newsS').hidden = !nw.length; $('#newsL').innerHTML = nw.map(U.newsCard).join('');
 });
+
+/* UNIPILOT GLOBAL: "New today" section on the home page.
+ * The UniPilot bot finds new scholarships, PhD, RA/TA and postdoc positions every day (official sites, academic job boards,
+ * professors' own posts). The workflow .github/workflows/daily-opportunities.yml copies its list to data/daily-opportunities.json
+ * every few hours; this code shows it here, newest day first. If the file is missing the section simply stays hidden. */
+(function () {
+  const TYPES = { scholarship: ['🎓', 'Scholarship'], masters: ['📗', "Funded master's"], phd: ['🔬', 'PhD'], ra_ta: ['🧑‍🔬', 'RA / TA / GA'],
+    postdoc: ['👩‍🏫', 'Postdoc / researcher'], fellowship: ['🏅', 'Fellowship'], other: ['📌', 'Other'] };
+  const CONT = [['europe', 'Europe'], ['north_america', 'North America'], ['asia', 'Asia'], ['middle_east', 'Middle East'],
+    ['oceania', 'Oceania'], ['africa', 'Africa'], ['latin_america', 'Latin America'], ['global', 'Several countries / online']];
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const flag = cc => cc === 'EU' ? '🇪🇺' : (/^[A-Z]{2}$/.test(cc || '') ? String.fromCodePoint(...[...cc].map(c => 0x1F1E6 + c.charCodeAt(0) - 65)) : '📍');
+  const fmt = d => { try { return new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return d; } };
+  const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+  const css = `
+#dailyS .dfil{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
+#dailyS .dday{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:.9rem;color:var(--mute)}
+#dailyS .dday select{padding:7px 10px;border:1.5px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+#dailyS .dsum{color:var(--mute);margin:6px 0 0}
+#dailyS details{margin-top:16px;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+#dailyS summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;padding:14px 18px;font:700 1.05rem 'DM Sans';color:var(--navy)}
+#dailyS summary::-webkit-details-marker{display:none}
+#dailyS summary b{background:var(--navy);color:#fff;border-radius:99px;padding:2px 11px;font-size:.82rem}
+#dailyS .dlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px;padding:0 18px 18px}
+#dailyS .ditem{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:12px 14px;text-decoration:none;color:var(--ink);background:#fcfdff}
+#dailyS .ditem:hover{border-color:var(--navy);border-left-color:var(--gold)}
+#dailyS .ditem .dt{font-weight:700;line-height:1.35}
+#dailyS .ditem .dm{font-size:.84rem;color:var(--mute)}
+#dailyS .ditem .dtags{display:flex;flex-wrap:wrap;gap:4px}
+#dailyS .dmore{display:block;margin:12px auto 0}
+#dailyS .dnote{font-size:.82rem;color:var(--mute);margin-top:14px}
+#dailyS .ditem .dm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-width:700px){#dailyS .dfil{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}#dailyS .dfil .chip{flex:none}#dailyS .dday{margin-left:0;flex:none}#dailyS .dlist{grid-template-columns:1fr;padding:0 12px 12px}#dailyS summary{padding:12px 14px}}`;
+
+  function card(o) {
+    const t = TYPES[o.ty] || TYPES.other, tags = [`<span class="pill">${t[0]} ${esc(t[1])}</span>`];
+    if (o.ff) tags.push('<span class="pill" style="background:#fff3d6;color:#7a5200">Fully funded</span>');
+    if (o.dl) tags.push(`<span class="pill" style="background:#ffe9e6;color:#9b2c1f">Deadline ${esc(fmt(o.dl))}</span>`);
+    if (o.li) tags.push('<span class="pill">Professor\'s LinkedIn post</span>');
+    return `<a class="ditem" href="${esc(o.u)}" target="_blank" rel="noopener nofollow"><span class="dt">${esc(o.t)}</span>`
+      + `<span class="dm">${flag(o.cc)} ${esc(o.c || '')}${o.o ? ' · ' + esc(o.o) : ''} · ${esc(host(o.u))}</span><span class="dtags">${tags.join('')}</span></a>`;
+  }
+
+  function build(data) {
+    const days = (data && data.days || []).filter(d => d.items && d.items.length);
+    if (!days.length) return;
+    const anchor = document.getElementById('recent'), before = anchor && anchor.closest('section');
+    if (!before || document.getElementById('dailyS')) return;
+    const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    const sec = document.createElement('section'); sec.className = 'sec'; sec.id = 'dailyS';
+    sec.innerHTML = `<div class="w"><div class="bar"><div><span class="eyebrow">Updated every day</span><h2 id="dtitle">New opportunities today</h2>
+      <p class="dsum" id="dsum"></p></div><a class="btn out" href="scholarships.html">Search all scholarships</a></div>
+      <div class="dfil" id="dfil"></div><div id="dbody"></div>
+      <p class="dnote">Links go to official university, funder and job-board pages, or to a professor's own post. Always check eligibility, funding and the deadline there before you apply. UniPilot Global is not an agency.</p></div>`;
+    before.parentNode.insertBefore(sec, before);
+    let dayIdx = 0, type = '';
+    const fil = sec.querySelector('#dfil'), body = sec.querySelector('#dbody');
+    function draw() {
+      const day = days[dayIdx], all = day.items, items = type ? all.filter(o => o.ty === type) : all;
+      sec.querySelector('#dtitle').textContent = dayIdx === 0 ? 'New opportunities today' : 'New opportunities on ' + fmt(day.date);
+      sec.querySelector('#dsum').textContent = `${all.length} new on ${fmt(day.date)}: scholarships, PhD, RA/TA and postdoc positions, sorted by continent.`;
+      const counts = {}; all.forEach(o => { counts[o.ty] = (counts[o.ty] || 0) + 1; });
+      fil.innerHTML = `<button class="chip${type ? '' : ' on'}" data-t="">All (${all.length})</button>`
+        + Object.keys(TYPES).filter(k => counts[k]).map(k => `<button class="chip${type === k ? ' on' : ''}" data-t="${k}">${TYPES[k][0]} ${esc(TYPES[k][1])} (${counts[k]})</button>`).join('')
+        + (days.length > 1 ? `<label class="dday">Day <select id="dsel">${days.map((d, i) => `<option value="${i}"${i === dayIdx ? ' selected' : ''}>${esc(fmt(d.date))}</option>`).join('')}</select></label>` : '');
+      let first = true;
+      body.innerHTML = CONT.map(([k, name]) => {
+        const g = items.filter(o => (o.ct || 'global') === k); if (!g.length) return '';
+        const shown = g.slice(0, 12), rest = g.length - shown.length;
+        const html = `<details${first ? ' open' : ''}><summary>${esc(name)} <b>${g.length}</b></summary><div class="dlist">${shown.map(card).join('')}</div>`
+          + (rest > 0 ? `<button class="btn out sm dmore" data-k="${k}">Show ${rest} more</button>` : '') + '</details>';
+        first = false; return html;
+      }).join('') || '<p class="mute">Nothing of this type on this day.</p>';
+      body.querySelectorAll('.dmore').forEach(b => b.onclick = () => {
+        const g = items.filter(o => (o.ct || 'global') === b.dataset.k); b.previousElementSibling.innerHTML = g.map(card).join(''); b.remove();
+      });
+      fil.querySelectorAll('.chip').forEach(b => b.onclick = () => { type = b.dataset.t; draw(); });
+      const sel = fil.querySelector('#dsel'); if (sel) sel.onchange = () => { dayIdx = +sel.value; type = ''; draw(); };
+    }
+    draw();
+  }
+
+  const go = () => fetch('data/daily-opportunities.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(build).catch(() => {});
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+})();
