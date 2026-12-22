@@ -1,5 +1,4 @@
 /* Home page. Every number, deadline, pilot and country here comes from your own lists (content.xlsx, the database, the daily list). */
-let G3 = null, gBusy = false, gSel = '', gStop = null;      // the globe (see below)
 UP.boot('home', U => {
   const { C, $, $$, esc, D, REGIONS } = U;
   if (C.heroTitle) $('#h1').textContent = C.heroTitle + (C.heroEm ? ' ' + C.heroEm : ''); if (C.heroLead) $('#hl').textContent = C.heroLead;
@@ -30,7 +29,9 @@ UP.boot('home', U => {
   if (C.yearsExperience) st.push(`<div class="stat"><b>${esc(C.yearsExperience)}+</b><span>years of experience</span></div>`);
   $('#stats').innerHTML = st.slice(0, 5).join('');
 
-  globe(U, open);
+  // ---------- the countries with the most listings ----------
+  const cn = {}; open.forEach(o => o.countries.forEach(c => { cn[c] = (cn[c] || 0) + 1; }));
+  $('#gd').innerHTML = Object.keys(cn).sort((a, b) => cn[b] - cn[a] || a.localeCompare(b)).slice(0, 8).map(c => `<li><a href="scholarships.html?country=${encodeURIComponent(c)}">${U.flag(c)}${esc(c)} <i>${cn[c]}</i></a></li>`).join('');
 
   // ---------- departures board: what closes next ----------
   const t0 = new Date().toISOString().slice(0, 10), dl = o => Math.round((Date.parse(o.closes) - Date.parse(t0)) / 864e5), mon = new Date().getMonth(), monN = new Date().toLocaleDateString('en-GB', { month: 'short' });
@@ -46,7 +47,7 @@ UP.boot('home', U => {
     return `<a class="tile" href="scholarships.html?region=${encodeURIComponent(r[0])}"><h3>${esc(r[0])}</h3><p>${l.length} to explore</p><span class="fls">${top.map(U.flag).join('')}</span><svg viewBox="0 0 200 160" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><use href="assets/continents.svg#${r[0].toLowerCase().replace(/[^a-z]+/g, '-')}"/></svg></a>`; }).join('');
 
   // ---------- pilots: real people, real faces ----------
-  const ps = D.experts.slice().sort((a, b) => (b.fromDb ? 1 : 0) - (a.fromDb ? 1 : 0) || (b.ver ? 1 : 0) - (a.ver ? 1 : 0) || (b.feat ? 1 : 0) - (a.feat ? 1 : 0) || (/\.png$/i.test(a.photo) ? 1 : 0) - (/\.png$/i.test(b.photo) ? 1 : 0)).slice(0, 4);
+  const top3 = $$('.faces b').map(b => b.textContent.trim().toLowerCase()), ps = D.experts.filter(e => !top3.some(n => e.name.toLowerCase().endsWith(n))).sort((a, b) => (b.fromDb ? 1 : 0) - (a.fromDb ? 1 : 0) || (b.ver ? 1 : 0) - (a.ver ? 1 : 0) || (b.feat ? 1 : 0) - (a.feat ? 1 : 0) || (/\.png$/i.test(a.photo) ? 1 : 0) - (/\.png$/i.test(b.photo) ? 1 : 0)).slice(0, 4);
   $('#pilS').hidden = !ps.length;
   $('#pil').innerHTML = ps.map(e => `<a class="hpc" href="pilots.html?pilot=${esc(e.id)}"><span class="ph">${U.photoHTML(e)}</span><b>${esc(e.name)}</b><span>${esc(e.tagline && e.tagline.length < 80 ? e.tagline : e.role)}</span>${e.studied.length ? `<span class="rt2" role="img" aria-label="Studied in ${esc(e.studied.join(', '))}">${e.studied.slice(0, 5).map(U.flag).join('<i></i>')}</span>` : ''}</a>`).join('');
 
@@ -59,47 +60,6 @@ UP.boot('home', U => {
   // deadlines already have the board above, so this row is for stories, tips and announcements
   const nw = D.news.filter(n => !n.auto).sort((a, b) => (b.feat ? 1 : 0) - (a.feat ? 1 : 0) || b.pin - a.pin || String(b.date).localeCompare(String(a.date))).slice(0, 3); $('#newsS').hidden = !nw.length; $('#newsL').innerHTML = nw.map(U.newsCard).join('');
 });
-
-/* ---------- the globe ----------
- * The country buttons and the card work for everybody. The moving 3D globe is added on top only when the device can run it easily:
- * after the page is ready, not in data-saving mode, not on very weak phones. Otherwise the still picture stays. */
-function globe(U, open) {
-  const { $, $$, esc } = U, n = {}, full = {}; open.forEach(o => o.countries.forEach(c => { n[c] = (n[c] || 0) + 1; if (o.funding === 'full') full[c] = (full[c] || 0) + 1; }));
-  const top = Object.keys(n).sort((a, b) => n[b] - n[a] || a.localeCompare(b)).slice(0, 8), still = matchMedia('(prefers-reduced-motion:reduce)').matches; if (!top.length) return;
-  const TZ = { 'Asia/Karachi': 'Pakistan', 'Asia/Kolkata': 'India', 'Asia/Calcutta': 'India', 'Asia/Kathmandu': 'Nepal', 'Asia/Katmandu': 'Nepal', 'Asia/Colombo': 'Sri Lanka', 'Asia/Jakarta': 'Indonesia', 'Asia/Manila': 'Philippines', 'Asia/Ho_Chi_Minh': 'Vietnam', 'Asia/Saigon': 'Vietnam', 'Africa/Lagos': 'Nigeria', 'Africa/Accra': 'Ghana', 'Africa/Nairobi': 'Kenya', 'Africa/Cairo': 'Egypt', 'Africa/Addis_Ababa': 'Ethiopia', 'Africa/Kampala': 'Uganda', 'Africa/Johannesburg': 'South Africa', 'Africa/Casablanca': 'Morocco' };
-  let home = 'Bangladesh'; try { home = TZ[Intl.DateTimeFormat().resolvedOptions().timeZone] || home; } catch (e) { }
-  $('#gd').innerHTML = top.map(c => `<li><button type="button" data-c="${esc(c)}" aria-pressed="false">${U.flag(c)}${esc(c)} <i>${n[c]}</i></button></li>`).join('');
-  const show = (c, byUser) => {
-    gSel = c; $$('#gd button').forEach(b => { const on = b.dataset.c === c; b.setAttribute('aria-pressed', on); if (on && b.parentNode.parentNode.scrollWidth > b.parentNode.parentNode.clientWidth) b.parentNode.parentNode.scrollTo({ left: b.parentNode.offsetLeft - 60, behavior: still ? 'auto' : 'smooth' }); });
-    const k = n[c] || 0, f = full[c] || 0; $('#gct').innerHTML = `${U.flag(c)}<span>${esc(c)}</span>`;
-    $('#gcp').innerHTML = k ? `<b>${k}</b> ${k === 1 ? 'opportunity' : 'opportunities'}${f ? `, <b>${f}</b> fully funded` : ''}` : 'Nothing listed here yet. Our pilots can still help you apply.';
-    const a = $('#gcl'); a.href = k ? 'scholarships.html?country=' + encodeURIComponent(c) : 'pilots.html'; a.textContent = k ? (k === 1 ? 'See it' : 'See all ' + k) : 'Ask a pilot';
-    $('#gcard').setAttribute('aria-live', byUser ? 'polite' : 'off'); if (G3) G3.select(c, home);
-  };
-  let i = Math.max(0, top.indexOf(gSel)), timer = 0, seen = false, off = still; const pl = $('#gpl');
-  const next = () => { i = (i + 1) % top.length; show(top[i]); }, tick = () => { clearInterval(timer); timer = 0; if (!off && seen && G3 && !document.hidden) timer = setInterval(next, 5600); };
-  const halt = v => { off = v; pl.setAttribute('aria-pressed', v); pl.setAttribute('aria-label', v ? 'Play the tour' : 'Pause the tour'); tick(); };
-  if (gStop) gStop(); gStop = () => clearInterval(timer);
-  $('#gd').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { halt(true); i = top.indexOf(b.dataset.c); show(b.dataset.c, true); } };
-  pl.onclick = () => { halt(!off); if (!off) next(); };
-  show(top[i]); globe.pick = c => { halt(true); show(c, true); }; globe.halt = () => halt(true); globe.seen = v => { seen = v; if (G3) G3.play(v && !document.hidden); tick(); };
-  if (G3) { G3.counts(n); globe.seen(true); pl.hidden = still; return; }
-  if (gBusy) { globe.n = n; return; } gBusy = true; globe.n = n;
-  const box = $('#globe'), nc = navigator.connection || {}, force = /[?&]globe=1/.test(location.search); if (!force && (nc.saveData || /2g/.test(nc.effectiveType || '') || (navigator.deviceMemory || 4) < 2)) return;
-  const start = () => {
-    const v = /\?v=[0-9a-f]+/.exec(($('script[src*="pg-index"]') || {}).src || ''), sc = document.createElement('script'); sc.src = 'assets/globe.js' + (v ? v[0] : '');
-    const world = fetch('assets/world.json').then(r => r.json()); const earth = new Image(); earth.src = 'images/earth.webp'; sc.onload = async () => {
-      try {
-        const w = await world; await earth.decode(); const cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); box.appendChild(cv);
-        G3 = UPGlobe.mount(cv, { world: w, earth, counts: globe.n, small: innerWidth < 760, still, force, start: [55, 26], pick: c => globe.pick(c), touched: () => globe.halt(), lost: () => { G3 = null; box.classList.remove('on'); cv.remove(); } });
-        if (!G3) { cv.remove(); return; }
-        pl.hidden = still; G3.select(gSel, home); G3.play(true); requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('on')));
-        new IntersectionObserver(es => globe.seen(es[0].isIntersecting), { rootMargin: '80px' }).observe(box); document.addEventListener('visibilitychange', () => globe.seen(!document.hidden));
-      } catch (e) { G3 = null; box.classList.remove('on'); const c = box.querySelector('canvas'); if (c) c.remove(); }
-    }; document.head.appendChild(sc);
-  };
-  const io = new IntersectionObserver(es => { if (!es[0].isIntersecting) return; io.disconnect(); const go = () => (window.requestIdleCallback ? requestIdleCallback(start, { timeout: 2500 }) : setTimeout(start, 600)); if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true }); }); io.observe(box);
-}
 
 /* "New today": the UniPilot bot finds new scholarships, PhD, RA/TA and postdoc positions every day. The workflow daily-opportunities.yml
  * copies its list to data/daily-opportunities.json; this shows it, newest day first. If the file is missing the section stays hidden. */
