@@ -88,10 +88,10 @@ function globe(U, open) {
   const box = $('#globe'), nc = navigator.connection || {}, force = /[?&]globe=1/.test(location.search); if (!force && (nc.saveData || /2g/.test(nc.effectiveType || '') || (navigator.deviceMemory || 4) < 2)) return;
   const start = () => {
     const v = /\?v=[0-9a-f]+/.exec(($('script[src*="pg-index"]') || {}).src || ''), sc = document.createElement('script'); sc.src = 'assets/globe.js' + (v ? v[0] : '');
-    const world = fetch('assets/world.json').then(r => r.json()); sc.onload = async () => {
+    const world = fetch('assets/world.json').then(r => r.json()); const earth = new Image(); earth.src = 'images/earth.webp'; sc.onload = async () => {
       try {
-        const w = await world, cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); box.appendChild(cv);
-        G3 = UPGlobe.mount(cv, { world: w, counts: globe.n, small: innerWidth < 760, still, force, start: [55, 26], pick: c => globe.pick(c), touched: () => globe.halt(), lost: () => { G3 = null; box.classList.remove('on'); cv.remove(); } });
+        const w = await world; await earth.decode(); const cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); box.appendChild(cv);
+        G3 = UPGlobe.mount(cv, { world: w, earth, counts: globe.n, small: innerWidth < 760, still, force, start: [55, 26], pick: c => globe.pick(c), touched: () => globe.halt(), lost: () => { G3 = null; box.classList.remove('on'); cv.remove(); } });
         if (!G3) { cv.remove(); return; }
         pl.hidden = still; G3.select(gSel, home); G3.play(true); requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('on')));
         new IntersectionObserver(es => globe.seen(es[0].isIntersecting), { rootMargin: '80px' }).observe(box); document.addEventListener('visibilitychange', () => globe.seen(!document.hidden));

@@ -1,5 +1,5 @@
 /* UNIPILOT GLOBAL: the 3D globe on the home page. Plain WebGL, no library.
- * It shows real numbers: every country is coloured by how many scholarships and internships you list there.
+ * It shows real numbers: tap a country to see how many scholarships and internships you list there.
  * Shapes come from assets/world.json (Natural Earth, public domain). It is loaded by assets/pg-index.js only on devices that can run it well;
  * everybody else sees the still picture images/globe.webp and the same country buttons. */
 (function () {
@@ -12,13 +12,13 @@
   const VS = 'attribute vec3 p;attribute vec3 n;attribute vec2 t;uniform mat4 m,v;varying vec3 N,P;varying vec2 T;void main(){vec4 w=m*vec4(p,1.);N=mat3(m)*n;P=w.xyz;T=t;gl_Position=v*w;}';
   const FS_G = `precision highp float;varying vec3 N,P;varying vec2 T;uniform sampler2D map,hot;uniform float k;
   void main(){vec3 n=normalize(N),e=normalize(vec3(0.,0.,${DIST.toFixed(1)})-P);vec4 c=texture2D(map,T);float h=texture2D(hot,T).r*k;
-  vec3 col=mix(c.rgb,vec3(.86,.64,.20),h);float land=step(.4,c.r);
+  vec3 col=mix(c.rgb,vec3(1.,.74,.16),h*.86);float land=step(c.b,c.r*1.08);
   float d=dot(n,normalize(vec3(-.45,.62,.75))),l=.74+.34*smoothstep(-.4,1.,d);
   float s=pow(max(dot(reflect(-normalize(vec3(-.45,.62,.75)),n),e),0.),26.)*(1.-land)*.30;
   float f=pow(1.-max(dot(n,e),0.),2.6);
-  col=col*l+s;col=mix(col,vec3(.62,.72,.84),f*.55);gl_FragColor=vec4(col,1.);}`;
-  const FS_H = `precision highp float;varying vec3 N,P;varying vec2 T;void main(){vec3 e=normalize(vec3(0.,0.,${DIST.toFixed(1)})-P);float f=pow(max(-dot(normalize(N),e),0.),2.4)*1.5;gl_FragColor=vec4(vec3(1.),1.)*min(f,.85);}`;
-  const FS_L = 'precision highp float;varying vec3 N,P;varying vec2 T;uniform vec4 c;uniform float k;void main(){if(T.x>k)discard;float l=.72+.34*max(dot(normalize(N),normalize(vec3(-.45,.62,.75))),0.);gl_FragColor=vec4(c.rgb*l,1.)*c.a;}';
+  col=col*l+s;col=mix(col,vec3(.62,.82,1.),f*.62);gl_FragColor=vec4(col,1.);}`;
+  const FS_H = `precision highp float;varying vec3 N,P;varying vec2 T;void main(){vec3 e=normalize(vec3(0.,0.,${DIST.toFixed(1)})-P);float f=pow(max(-dot(normalize(N),e),0.),2.4)*1.5;gl_FragColor=vec4(.55,.78,1.,1.)*min(f,.8);}`;
+  const FS_L = 'precision highp float;varying vec3 N,P;varying vec2 T;uniform vec4 c;uniform float k;void main(){if(T.x>k)discard;float l=.72+.34*max(dot(normalize(N),normalize(vec3(-.45,.62,.75))),0.);gl_FragColor=vec4(min(c.rgb*l,1.),1.)*c.a;}';
 
   function mount(cv, opt) {
     const small = opt.small, gl = cv.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true, failIfMajorPerformanceCaveat: !opt.force, powerPreference: 'low-power' });
@@ -62,14 +62,12 @@
     const tex = unit => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, small ? 2 : 8); return t; };
     const tMap = tex(0), tHot = tex(1); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     let count = opt.counts || {};
-    // the more listings, the whiter the country (like the globe in the logo)
-    const tone = n => !n ? '#7E95B6' : n < 3 ? '#A9BCD5' : n < 8 ? '#C8D5E6' : n < 20 ? '#E3EAF3' : '#FFFFFF';
+    // real Earth: NASA Blue Marble satellite picture (public domain), with thin country borders on top
     function paintMap() {
       const c = document.createElement('canvas'); c.width = TW; c.height = TW / 2; const g = c.getContext('2d'), s = TW / 360;
-      g.fillStyle = '#153A6E'; g.fillRect(0, 0, c.width, c.height); g.lineJoin = 'round';
-      F.forEach(f => { path(g, f, s); g.fillStyle = tone(count[f.name]); g.fill('evenodd'); g.strokeStyle = '#153A6E'; g.lineWidth = TW / 3400; g.stroke(); });
+      g.imageSmoothingQuality = 'high'; g.drawImage(opt.earth, 0, 0, c.width, c.height); g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = TW / 3600;
+      F.forEach(f => { if (f.name) { path(g, f, s); g.stroke(); } });
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tMap); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D);
-
     }
     const hc = document.createElement('canvas'); hc.width = 2048; hc.height = 1024; const hg = hc.getContext('2d');
     function paintHot(name) {
@@ -107,12 +105,12 @@
       use(G, M); gl.uniform1i(G.u('map'), 0); gl.uniform1i(G.u('hot'), 1); gl.uniform1f(G.u('k'), hot); draw(ball); gl.disable(gl.CULL_FACE);
       use(LN, M); gl.uniform1f(LN.u('k'), 2); gl.uniform4f(LN.u('c'), .90, .72, .32, 1); draw(pins);
       if (route) {
-        const t = fly, e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; gl.uniform1f(LN.u('k'), e); gl.uniform4f(LN.u('c'), .90, .70, .28, 1); draw(arc);
-        const q = Math.min(.985, Math.max(.015, e)), p = route.at(q), f = nrm([0, 1, 2].map(k => route.at(Math.min(1, q + .012))[k] - route.at(Math.max(0, q - .012))[k])), up0 = nrm(p), rt = nrm(cross(up0, f)), up = cross(f, rt), s = small ? .135 : .115, lift = .02;
+        const t = fly, e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; gl.uniform1f(LN.u('k'), e); gl.uniform4f(LN.u('c'), 1, .80, .30, 1); draw(arc);
+        const q = Math.min(.955, Math.max(.015, e)), p = route.at(q), f = nrm([0, 1, 2].map(k => route.at(Math.min(1, q + .012))[k] - route.at(Math.max(0, q - .012))[k])), up0 = nrm(p), rt = nrm(cross(up0, f)), up = cross(f, rt), s = small ? .115 : .092, lift = .02;
         const PMs = (s, lift) => mul(M, new Float32Array([rt[0] * s, rt[1] * s, rt[2] * s, 0, up[0] * s, up[1] * s, up[2] * s, 0, f[0] * s, f[1] * s, f[2] * s, 0, p[0] + up0[0] * lift, p[1] + up0[1] * lift, p[2] + up0[2] * lift, 1]));
         // white aircraft with a navy outline, so it reads on ocean and on land
         gl.depthMask(false); use(LN, PMs(s * 1.24, lift)); gl.uniform1f(LN.u('k'), 2); gl.uniform4f(LN.u('c'), .04, .13, .25, 1); draw(plane); gl.depthMask(true);
-        use(LN, PMs(s, lift + .012)); gl.uniform1f(LN.u('k'), 2); gl.uniform4f(LN.u('c'), 1, 1, 1, 1); draw(plane);
+        use(LN, PMs(s, lift + .012)); gl.uniform1f(LN.u('k'), 2); gl.uniform4f(LN.u('c'), 1.25, 1.25, 1.25, 1); draw(plane);
       }
     }
     const wrap = d => ((d + 540) % 360) - 180;
@@ -152,7 +150,7 @@
       select(name, home) { if (!W.p[name]) return false; sel = name; const p = W.p[name], a = home && home !== name ? W.p[home] : null; paintHot(name); hot = opt.still ? 1 : 0; buildRoute(a, p); fly = opt.still ? 1 : 0;
         // turn so that the country and most of the way there are in view
         let g = [p[0], p[1] * .72 + 6]; if (a) { const d = wrap(a[0] - p[0]); g = [p[0] + Math.max(-34, Math.min(34, d * .34)), p[1] * .7 + a[1] * .14 + 5]; } goal = g; dirty = true; kick(); return true; },
-      counts(c) { count = c; paintMap(); buildPins(); dirty = true; kick(); },
+      counts(c) { count = c; buildPins(); dirty = true; kick(); },
       play(on) { run = on; if (on) { dirty = true; kick(); } },
       has: n => !!W.p[n], still() { hot = fly = 1; if (goal) { lon = goal[0]; lat = goal[1]; goal = null; } size(); render(); }
     };
