@@ -7,6 +7,11 @@ NEW FILES
 - images/3d/ (3D artwork made for UniPilot), images/face-1.webp, -2, -3 (the three small faces at the top of the home page),
   assets/continents.svg (continent shapes, Natural Earth, public domain), images/logo-mark.webp (logo without white box),
   assets/fonts/up-*.woff2 (new fonts: Figtree and Newsreader, free licence).
+DAILY OPPORTUNITIES (TOP OF THE HOME PAGE)
+- Filled by itself from the UniPilot bot (data/daily-opportunities.json). It shows today's list and the days before. The link to share is
+  https://unipilotglobal.com/index.html#dailyS
+NEW PILOTS
+- When you approve a pilot in the database, he or she appears in the home page slider by itself, first in the row and marked "New" for 30 days.
 PILOT SLIDER ON THE HOME PAGE
 - It fills itself from the Pilots sheet and from the approved pilots in your database. The buttons (SOP, Visa, Interview ...) come from what each pilot
   "can help with", so keep that list correct. Verified pilots come first, then pilots with a real photo.
