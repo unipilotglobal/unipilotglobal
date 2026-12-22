@@ -1,12 +1,15 @@
 UNIPILOT GLOBAL - NEW DESIGN (22 December 2026)
 ===============================================================================
 WHAT YOU CAN CHANGE YOURSELF
-- Colours and fonts: the first :root{...} line in assets/site.css (navy, blue, sky, gold ...). Change a value once and the whole site follows.
+- Colours and fonts: the first :root{...} line in assets/site.css (navy = the dark green, cta = the button green, golds = the gold ...). Change a value once and the whole site follows.
 - Everything else works as before: content.xlsx, config.js, accounts.js and the automatic jobs are untouched.
 NEW FILES
-- images/hero-1.webp, hero-2.webp, hero-3.webp (the three pilots at the top of the home page; names and links are in index.html),
+- images/3d/ (3D artwork made for UniPilot), images/face-1.webp, -2, -3 (the three small faces at the top of the home page),
   assets/continents.svg (continent shapes, Natural Earth, public domain), images/logo-mark.webp (logo without white box),
-  assets/fonts/up-*.woff2 (new fonts, cut from Mona Sans, free licence).
+  assets/fonts/up-*.woff2 (new fonts: Figtree and Newsreader, free licence).
+PILOT SLIDER ON THE HOME PAGE
+- It fills itself from the Pilots sheet and from the approved pilots in your database. The buttons (SOP, Visa, Interview ...) come from what each pilot
+  "can help with", so keep that list correct. Verified pilots come first, then pilots with a real photo.
 AFTER YOU ADD SCHOLARSHIPS TO content.xlsx
 - The deadline board, the continents and the finder update by themselves. The ready-made pages in /o/ are rebuilt with tools/prerender.js, as before.
 HOW TO GO BACK

@@ -11,7 +11,7 @@ UP.boot('home', U => {
   $('#region').onchange = fc; fc(); $('#country').options[0].textContent = 'Any country';
   $('#fform').onsubmit = e => { e.preventDefault(); const p = new URLSearchParams(); ['level', 'subject', 'region', 'country'].forEach(k => $('#' + k).value && p.set(k, $('#' + k).value)); if ($('#hq').value.trim()) p.set('q', $('#hq').value.trim()); location.href = 'scholarships.html' + (p.toString() ? '?' + p : ''); };
 
-  $('#svcs').innerHTML = C.services.slice(0, 4).map(v => `<div>${U.icon(v.icon)}<h3>${esc(v.name)}</h3><p>${esc(v.desc)}</p></div>`).join('');
+  $('#svcs').innerHTML = C.services.slice(0, 4).map((v, i) => `<div><img class="p3d" src="images/3d/${['letter', 'books', 'diploma', 'cap'][i]}.webp" alt="" loading="lazy"><h3>${esc(v.name)}</h3><p>${esc(v.desc)}</p></div>`).join('');
   // the 'Find my match' button waits until the search bar (which does the same job) has scrolled away
   if (!UP._hero) { UP._hero = new IntersectionObserver(es => document.body.classList.toggle('athero', es[0].isIntersecting || es[0].boundingClientRect.top > 0)); UP._hero.observe($('#fform')); }
   if (U.fresh === false) {      // first visit, content still on its way: calm placeholders instead of old numbers
@@ -46,10 +46,42 @@ UP.boot('home', U => {
     const top = Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 4);
     return `<a class="tile" href="scholarships.html?region=${encodeURIComponent(r[0])}"><h3>${esc(r[0])}</h3><p>${l.length} to explore</p><span class="fls">${top.map(U.flag).join('')}</span><svg viewBox="0 0 200 160" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><use href="assets/continents.svg#${r[0].toLowerCase().replace(/[^a-z]+/g, '-')}"/></svg></a>`; }).join('');
 
-  // ---------- pilots: real people, real faces ----------
-  const top3 = $$('.faces b').map(b => b.textContent.trim().toLowerCase()), ps = D.experts.filter(e => !top3.some(n => e.name.toLowerCase().endsWith(n))).sort((a, b) => (b.fromDb ? 1 : 0) - (a.fromDb ? 1 : 0) || (b.ver ? 1 : 0) - (a.ver ? 1 : 0) || (b.feat ? 1 : 0) - (a.feat ? 1 : 0) || (/\.png$/i.test(a.photo) ? 1 : 0) - (/\.png$/i.test(b.photo) ? 1 : 0)).slice(0, 4);
-  $('#pilS').hidden = !ps.length;
-  $('#pil').innerHTML = ps.map(e => `<a class="hpc" href="pilots.html?pilot=${esc(e.id)}"><span class="ph">${U.photoHTML(e)}</span><b>${esc(e.name)}</b><span>${esc(e.tagline && e.tagline.length < 80 ? e.tagline : e.role)}</span>${e.studied.length ? `<span class="rt2" role="img" aria-label="Studied in ${esc(e.studied.join(', '))}">${e.studied.slice(0, 5).map(U.flag).join('<i></i>')}</span>` : ''}</a>`).join('');
+  // ---------- pilots: a smart slider. Choose what you need, and only the pilots who can help stay in it. ----------
+  UP._pil && UP._pil.stop();
+  UP._pil = (function () {
+    const NEED = [['Scholarships', /search|shortlist/i], ['SOP or letter', /sop|statement|motivation/i], ['CV review', /\bcv\b/i], ['PhD proposal', /proposal|supervisor/i], ['Interview', /interview/i], ['Visa', /visa/i], ['IELTS or TOEFL', /ielts|toefl/i], ['Life abroad', /abroad|housing/i]];
+    // real photos and verified pilots come first, drawn portraits after them
+    const ALL = D.experts.slice().sort((a, b) => (b.ver ? 1 : 0) - (a.ver ? 1 : 0) || (b.feat ? 1 : 0) - (a.feat ? 1 : 0) || (/\.png$/i.test(a.photo) || !a.photo ? 1 : 0) - (/\.png$/i.test(b.photo) || !b.photo ? 1 : 0));
+    const sec = $('#pilS'), tr = $('#pil'), fc = $('#pface'), ch = $('#pneed'), pz = $('#ppz'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, T = 6000;
+    sec.hidden = !ALL.length; if (!ALL.length) return { stop() { } };
+    const ac = new AbortController(), sg = { signal: ac.signal }; let list = ALL, cur = 0, need = UP._need || 0, on = !calm && !UP._pilOff, seen = false, hold = false, tm = 0, raf = 0, io = null;
+    const cards = () => Array.from(tr.children), first = n => { const w = String(n).split(' '); return /^(md\.?|muhammad|mohammad)$/i.test(w[0]) && w[1] ? w[1] : w[0]; }, short = h => String(h).replace(/ and shortlist$/i, '').replace(/^Research proposal and supervisor emails$/i, 'Research proposal');
+    const slide = (e, i) => { const re = need ? NEED[need - 1][1] : null, hs = e.helps.slice().sort((a, b) => re ? (re.test(b) ? 1 : 0) - (re.test(a) ? 1 : 0) : 0).slice(0, 3);
+      return `<li class="sl-s" aria-label="${i + 1} of ${list.length}: ${esc(e.name)}"><article class="sl-c"><span class="sl-p">${U.photoHTML(e)}</span><div class="sl-t"><h3${e.name.length > 19 ? ' class="sl-long"' : ''}>${esc(e.name)}${U.vfHTML(e)}</h3><p class="sl-r"><b title="${esc(e.role)}">${esc(e.role)}</b>${e.loc ? ` <span>Lives in ${esc(e.loc.replace(/\.$/, ''))}</span>` : ''}${e.langs.length ? ` <span>Speaks ${esc(U.langs(e).slice(0, 3).join(', '))}</span>` : ''}</p>${e.fromDb && (e.nrev > 0 || e.from || e.free) ? U.metaHTML(e).replace('<span class="nw">New</span>', '') : ''}
+        <dl>${e.tags.length ? `<div><dt>Scholarships</dt><dd class="sl-w">${e.tags.slice(0, 2).map(t => `<b>${esc(t.replace(/Marie Sk[lł]odowska-Curie Actions \(MSCA\)/i, 'Marie Curie (MSCA)'))}</b>`).join('')}</dd></div>` : ''}${e.studied.length ? `<div><dt>Studied in</dt><dd class="sl-f">${e.studied.slice(0, 4).map(c => `<span>${U.flag(c)}${esc(c)}</span>`).join('')}</dd></div>` : ''}${hs.length ? `<div class="sl-h0"><dt>Can help you with</dt><dd class="sl-h">${hs.map(h => `<span${re && re.test(h) ? ' class="hit"' : ''}>${esc(short(h))}</span>`).join('')}</dd></div>` : ''}</dl>
+        <a class="btn" href="pilots.html?pilot=${esc(e.id)}">Meet ${esc(first(e.name))}</a></div></article></li>`; };
+    // the turn and the size of every card follow the scroll position, so it reacts to a finger as well as to the buttons
+    const paint = () => { raf = 0; const c = tr.scrollLeft + tr.clientWidth / 2; let best = 0, bd = 1e9; cards().forEach((li, i) => { const d = (li.offsetLeft + li.offsetWidth / 2 - c) / li.offsetWidth, a = Math.abs(d); if (a < bd) { bd = a; best = i; } if (a < 3) { li.style.setProperty('--d', Math.max(-1, Math.min(1, d)).toFixed(3)); li.style.setProperty('--a', Math.min(1, a).toFixed(3)); } });
+      if (best !== cur) { cur = best; mark(); arm(); } };
+    const mark = () => { cards().forEach((li, i) => li.classList.toggle('on', i === cur)); Array.from(fc.children).forEach((b, i) => { b.classList.toggle('on', i === cur); if (i === cur) { b.setAttribute('aria-current', 'true'); const l = b.offsetLeft - fc.clientWidth / 2 + 30; fc.scrollTo({ left: l, behavior: calm ? 'auto' : 'smooth' }); } else b.removeAttribute('aria-current'); }); };
+    const go = (i, jump) => { const li = cards()[(i + list.length) % list.length]; if (li) tr.scrollTo({ left: li.offsetLeft - (tr.clientWidth - li.offsetWidth) / 2, behavior: jump || calm ? 'auto' : 'smooth' }); };
+    const arm = () => { clearTimeout(tm); const run = on && seen && !hold && !document.hidden && list.length > 1; fc.classList.toggle('run', run); if (run) tm = setTimeout(() => go(cur + 1), T); };
+    const auto = v => { on = v; UP._pilOff = !v; pz.setAttribute('aria-label', v ? 'Pause the slider' : 'Play the slider'); pz.classList.toggle('off', !v); arm(); };
+    const draw = () => { list = need ? ALL.filter(e => e.helps.some(h => NEED[need - 1][1].test(h))) : ALL; cur = 0; tr.innerHTML = list.map(slide).join('');
+      fc.innerHTML = list.map((e, i) => `<button type="button" data-i="${i}" aria-label="Show ${esc(e.name)}">${U.photoHTML(e).replace(/alt="[^"]*"/, 'alt=""')}<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="28"/></svg></button>`).join('');
+      ch.innerHTML = `<button type="button" class="chip${need ? '' : ' on'}" data-need="0" aria-pressed="${!need}">All pilots <i>${ALL.length}</i></button>` + NEED.map((n, k) => [n, k, ALL.filter(e => e.helps.some(h => n[1].test(h))).length]).filter(x => x[2]).map(([n, k, c]) => `<button type="button" class="chip${need === k + 1 ? ' on' : ''}" data-need="${k + 1}" aria-pressed="${need === k + 1}">${n[0]} <i>${c}</i></button>`).join('');
+      go(0, true); paint(); mark(); arm(); };
+    ch.onclick = e => { const b = e.target.closest('[data-need]'); if (!b) return; need = UP._need = +b.dataset.need; draw(); const f = ch.querySelector(`[data-need="${need}"]`); f && f.focus({ preventScroll: true }); $('#plive').textContent = list.length + (list.length === 1 ? ' pilot' : ' pilots') + ' can help with this.'; };
+    fc.onclick = e => { const b = e.target.closest('[data-i]'); if (b) { auto(false); go(+b.dataset.i); } };
+    $('#pprev').onclick = () => { auto(false); go(cur - 1); }; $('#pnext').onclick = () => { auto(false); go(cur + 1); }; pz.onclick = () => auto(!on);
+    tr.onscroll = () => { if (!raf) raf = requestAnimationFrame(paint); }; tr.addEventListener('touchstart', () => on && auto(false), { passive: true, signal: ac.signal });
+    tr.onclick = e => { const li = e.target.closest('.sl-s'), i = cards().indexOf(li); if (i >= 0 && i !== cur) { e.preventDefault(); auto(false); go(i); } };      // a card at the side comes to the middle first
+    tr.onkeydown = e => { if (e.target === tr && /^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); auto(false); go(cur + (e.key === 'ArrowRight' ? 1 : -1)); } };
+    sec.onmouseenter = () => { hold = true; arm(); }; sec.onmouseleave = () => { hold = false; arm(); }; sec.addEventListener('focusin', () => { hold = true; arm(); }, sg); sec.addEventListener('focusout', () => { hold = false; arm(); }, sg);
+    io = new IntersectionObserver(es => { seen = es[0].isIntersecting; arm(); }, { threshold: .35 }); io.observe(tr);
+    const rs = () => { go(cur, true); paint(); }, vis = () => arm(); addEventListener('resize', rs, sg); document.addEventListener('visibilitychange', vis, sg);
+    draw(); auto(on); return { stop() { clearTimeout(tm); io.disconnect(); ac.abort(); } };
+  })();
 
   const up = D.seminars.filter(x => x.up)[0], past = D.seminars.filter(x => !x.up && x.rec)[0];
   // The seminar block only appears when a seminar is announced (or there is a recording to watch).
