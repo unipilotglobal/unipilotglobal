@@ -516,12 +516,14 @@
   UP.fill = (ids) => ids.forEach(k => { const el = $('#' + k); if (!el) return; const v = el.value; el.innerHTML = UP.optHTML(k); el.value = v; });
 
   // ---------- components ----------
+  // the funding badge. Internships marked "Partial" in the sheet are often unpaid, so the badge follows the "Award" text and never promises money that is not there.
+  UP.fund = o => o.funding === 'full' ? ['Fully funded', 'ok'] : o.funding === 'stipend' ? ['Stipend', ''] : /\bunpaid\b|not remunerated|no compensation/i.test(o.award) ? ['Unpaid', 'off'] : o.type === 'Internship' ? ['Check funding', 'off'] : ['Partly funded', ''];
   UP.card = o => {
     const cut = (t, n) => { t = String(t || '').replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim(); const w = t.split(' '); return w.length > n ? w.slice(0, n).join(' ').replace(/[,;:\-–—]+$/, '') + '…' : t; };
     // a scholarship looks like a ticket: the stub at the bottom holds the deadline and the destination. Gold stub = closes within 30 days, grey = closed.
     const left = o.closes ? Math.round((Date.parse(o.closes) - Date.parse(new Date().toISOString().slice(0, 10))) / 864e5) : -1, near = !o.closed && left >= 0 && left <= 30;
     const dest = o.countries.length === 1 ? o.countries[0] : o.countries.length ? o.countries.length + ' countries' : 'Several countries', flags = o.countries.slice(0, 4).map(c => UP.flag(c)).join('');
-    const tag = o.closed ? '<span class="tag off">Closed</span>' : o.funding === 'full' ? '<span class="tag ok">Fully funded</span>' : o.funding === 'stipend' ? '<span class="tag">Stipend</span>' : '<span class="tag">Partly funded</span>';
+const fd = UP.fund(o), tag = o.closed ? '<span class="tag off">Closed</span>' : `<span class="tag ${fd[1]}">${fd[0]}</span>`;
     return `<a class="card${o.closed ? ' shut' : near ? ' soon' : ''}" href="${UP.oppUrl(o.id)}"><div class="tkt"><span>${esc(o.type)}, ${esc(o.levels.map(l => LV[l] || l).join(' / '))}</span>${tag}</div>
       <h3>${esc(o.name)}</h3><p class="sp">${esc(cut(o.sponsor.split(' — ')[0], 8))}</p>${o.award ? `<p class="aw">${esc(cut(o.award, 18))}</p>` : ''}
       <div class="stub"><span><small>${near ? (left === 0 ? 'Closes today' : left === 1 ? 'Closes tomorrow' : 'Closes in ' + left + ' days') : 'Deadline'}</small><b title="${esc(o.deadline)}">${esc(cut(o.deadline, 5) || 'See official page')}</b></span><span><small>${flags ? `<span class="cfl">${flags}</span>` : 'Where'}</small><b>${esc(dest)}</b></span></div></a>`;
