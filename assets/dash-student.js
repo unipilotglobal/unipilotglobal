@@ -21,7 +21,8 @@
     if (g.fund === 'full') { if (o.funding === 'full') { s += 2; why.push('Fully funded'); } }
     return { o, s, why };
   }
-  const matches = g => opps().map(o => fit(o, g)).filter(Boolean).sort((a, b) => b.s - a.s || (() => { const x = U.daysLeft(a.o.closes), y = U.daysLeft(b.o.closes); return (x == null ? 9999 : x) - (y == null ? 9999 : y); })() || a.o.name.localeCompare(b.o.name));
+  const matches = g => opps().map(o => fit(o, g)).filter(Boolean).sort((a, b) => b.s - a.s || (() => { const x = U.daysLeft(a.o.closes), y = U.daysLeft(b.o.closes); const z = d => d == null || d < 0 ? 9999 + (d < 0 ? 1 : 0) : d; return z(x) - z(y);      // a passed deadline goes to the end, never to the top
+     })() || a.o.name.localeCompare(b.o.name));
   const hasGoals = g => !!(g && (g.level || g.subject || g.region || g.country));
 
   UP.dash.student = function (host, ctx) {

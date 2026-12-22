@@ -1,7 +1,7 @@
 let vready = false;
 UP.boot('services', U => {
   { const { $: $v, esc: ev, D: Dv } = U, items = ['Valid passport (check how long it must remain valid)', 'Admission or scholarship offer letter', 'Visa application form and fee receipt', 'Passport-size photos in the required format', 'Academic transcripts and degree certificates', 'Language test results (IELTS, TOEFL, or the one your programme asks for)', 'Proof of funds (scholarship letter or bank statements)', 'Health insurance', 'Accommodation proof, if required', 'Police clearance or medical certificate, if required', 'Certified translations of documents, if required'];
-    $v('#chk').innerHTML = '<h3>Student visa checklist</h3>' + items.map(i => `<label><input type="checkbox"> ${ev(i)}</label>`).join('');
+    $v('#chk').innerHTML = '<h3>Student visa checklist</h3>' + items.map(i => `<label><input type="checkbox"><span>${ev(i)}</span></label>`).join('');
     const have = Dv.visa.map(v => v.country), pc = new URLSearchParams(location.search).get('country'), cur = $v('#vc').value;
     $v('#vc').innerHTML = '<option value="">Choose a country</option>' + (have.length ? '<optgroup label="With our notes">' + have.map(c => `<option>${ev(c)}</option>`).join('') + '</optgroup>' : '') + '<optgroup label="All countries">' + U.COUNTRIES.filter(c => !have.includes(c)).map(c => `<option>${ev(c)}</option>`).join('') + '</optgroup>'; if (cur) $v('#vc').value = cur;
     const show = c => { if (!c) { $v('#vcard').innerHTML = ''; return; } const v = Dv.visa.find(x => x.country === c);

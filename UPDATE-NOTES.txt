@@ -1,3 +1,17 @@
+UNIPILOT GLOBAL - NEW DESIGN (22 December 2026)
+===============================================================================
+WHAT YOU CAN CHANGE YOURSELF
+- Colours and fonts: the first :root{...} line in assets/site.css (navy, blue, sky, gold ...). Change a value once and the whole site follows.
+- Everything else works as before: content.xlsx, config.js, accounts.js and the automatic jobs are untouched.
+NEW FILES
+- assets/globe.js (the 3D globe), assets/world.json and assets/continents.svg (map shapes, Natural Earth, public domain),
+  images/globe.webp (still picture for weak phones and data-saving mode), images/logo-mark.webp (logo without white box),
+  assets/fonts/up-*.woff2 (new fonts, cut from Mona Sans, free licence).
+AFTER YOU ADD SCHOLARSHIPS TO content.xlsx
+- The globe, the deadline board, the continents and the finder update by themselves. The ready-made pages in /o/ are rebuilt with tools/prerender.js, as before.
+HOW TO GO BACK
+- GitHub Desktop > History > right-click "New design" > Revert changes in commit, then Push.
+
 UNIPILOT GLOBAL - website update 3 (29 October 2026)
 Upload this AFTER update 2 (it builds on it).
 

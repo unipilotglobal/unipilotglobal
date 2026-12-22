@@ -82,7 +82,7 @@ function serve() {                                       // tiny local web serve
       h = h.replace(/<link rel="canonical" href="[^"]*">/, '<link rel="canonical" href="' + url + '">');
       h = h.replace('</head>', '<script type="application/ld+json">' + ldJson({ '@context': 'https://schema.org', '@graph': graph }) + '</script></head>');
       h = h.replace('<a class="skip" href="#main">', '<a class="skip" href="/o/' + esc(id) + '.html#main">');
-      h = h.replace('<div id="hdr"></div>', '<div id="hdr">' + d.hdr + '</div>').replace(/<div class="w sec" id="root"([^>]*)><\/div>/, '<div class="w sec" id="root"$1>' + d.root + '</div>').replace('<div id="ftr"></div>', '<div id="ftr">' + d.ftr + '</div>');
+      h = h.replace('<div id="hdr"></div>', () => '<div id="hdr">' + d.hdr + '</div>').replace('<div id="root"></div>', () => '<div id="root">' + d.root + '</div>').replace('<div id="ftr"></div>', () => '<div id="ftr">' + d.ftr + '</div>');
       fs.writeFileSync(path.join(OUT, id + '.html'), h);
     } catch (e) { bad.push(id + ': ' + e.message.split('\n')[0]); }
     await pg.close(); done++; if (done % 50 === 0) console.log(done + ' / ' + ids.length);
@@ -112,8 +112,8 @@ function serve() {                                       // tiny local web serve
     h = h.replace(/<link rel="canonical" href="[^"]*">/, '<link rel="canonical" href="' + url + '">');
     h = h.replace('</head>', '<script type="application/ld+json">' + ldJson({ '@context': 'https://schema.org', '@graph': [{ '@type': 'CollectionPage', '@id': url + '#page', url, name: ttl, description: dsc, inLanguage: 'en', isPartOf: { '@id': SITE + '/#site' }, mainEntity: { '@type': 'ItemList', numberOfItems: list.length, itemListElement: items } }, { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/' }, { '@type': 'ListItem', position: 2, name: 'All opportunities', item: url }] }] }) + '</script></head>');
     h = h.replace('assets/pg-opportunity.js', 'assets/pg-all.js');
-    const body = '<h1 style="font-size:clamp(1.9rem,3.6vw,2.7rem)">All scholarships and internships</h1><p class="mute">' + list.length + ' opportunities in a plain list. Click a name for eligibility, deadline, documents and how to apply. Want to filter by country, level or subject? <a href="scholarships.html">Use the finder</a>.</p><p style="line-height:2">' + jump.join(' &middot; ') + '</p>' + sec.join('');
-    h = h.replace('<div id="hdr"></div>', '<div id="hdr">' + shell.hdr + '</div>').replace(/<div class="w sec" id="root"([^>]*)><\/div>/, '<div class="w sec" id="root"$1>' + body + '</div>').replace('<div id="ftr"></div>', '<div id="ftr">' + shell.ftr + '</div>');
+    const body = '<h1>All scholarships and internships</h1><p class="mute">' + list.length + ' opportunities in a plain list. Click a name for eligibility, deadline, documents and how to apply. Want to filter by country, level or subject? <a href="scholarships.html">Use the finder</a>.</p><p style="line-height:2">' + jump.join(' &middot; ') + '</p>' + sec.join('');
+    h = h.replace('<div id="hdr"></div>', '<div id="hdr">' + shell.hdr + '</div>').replace('<div id="root"></div>', () => '<div class="w sec" id="root">' + body + '</div>').replace('<div id="ftr"></div>', '<div id="ftr">' + shell.ftr + '</div>');
     fs.writeFileSync(path.join(ROOT, 'opportunities.html'), h); console.log('opportunities.html: ' + list.length + ' links');
   } catch (e) { console.log('opportunities.html FAILED: ' + e.message); }
   const r = spawnSync('python3', [path.join(ROOT, 'tools', 'make_sitemap.py'), XLSX, path.join(ROOT, 'sitemap.xml')], { stdio: 'inherit' });

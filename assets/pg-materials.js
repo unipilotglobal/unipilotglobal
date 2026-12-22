@@ -37,11 +37,11 @@ UP.boot('materials', U => {
   list();
   const open = d => { if (d.showModal) d.showModal(); else d.setAttribute('open', ''); }, shut = d => { if (d.close) d.close(); else d.removeAttribute('open'); };
   const topic = t => { if (!t) return; const ms = U.matForTopic(t), yq = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(t.q || (t.name + ' tips for scholarship applicants'));
-    $('#td').innerHTML = `<button class="x" type="button" data-x aria-label="Close">&times;</button><div class="in"><div class="th"><span class="ti big">${esc(t.icon)}</span><div><h2 style="margin:0">${esc(t.name)}</h2><p class="mute" style="margin:6px 0 0">${esc(t.text)}</p></div></div>
+    $('#td').innerHTML = `<button class="x" type="button" data-x aria-label="Close">&times;</button><div class="in"><div class="th">${U.topicIcon(t, 1)}<div><h2 style="margin:0">${esc(t.name)}</h2><p class="mute" style="margin:6px 0 0">${esc(t.text)}</p></div></div>
     <h4 class="sh">Video guide</h4>${t.vid ? U.video(t.vid, t.name) : `<a class="ytq" href="${yq}" target="_blank" rel="noopener"><span class="pl">&#9654;</span><div><b>Watch ${esc(t.name)} videos on YouTube</b><small>Our own video guide is coming soon. Meanwhile, see the best free videos.</small></div></a>`}
     <h4 class="sh">Free materials</h4>${ms.length ? `<div class="mgrid">${ms.map(U.matCard).join('')}</div>` : '<p class="mute">We are adding materials for this topic. Message us on WhatsApp if you need something specific.</p>'}
     <div class="box c" style="margin-top:24px"><h3>Want an expert to check your ${esc(t.name)}?</h3><a class="btn" href="pilots.html?form=1">Find your pilot</a></div></div>`; open($('#td')); try { history.replaceState(null, '', '?topic=' + t.id); } catch (x) { } };
-  $('#tg').innerHTML = D.topics.map(t => { const n = U.matForTopic(t).length; return `<button type="button" class="tile2" data-tp="${esc(t.id)}"><span class="ti">${esc(t.icon)}</span><b>${esc(t.name)}</b><small>${n ? n + (n === 1 ? ' free material' : ' free materials') : 'Videos and tips'}</small></button>`; }).join('');
+  $('#tg').innerHTML = D.topics.map(t => { const n = U.matForTopic(t).length; return `<button type="button" class="tile2" data-tp="${esc(t.id)}">${U.topicIcon(t)}<b>${esc(t.name)}</b><small>${n ? n + (n === 1 ? ' free material' : ' free materials') : 'Videos and tips'}</small></button>`; }).join('');
   $('#tg').onclick = e => { const b = e.target.closest('[data-tp]'); if (b) topic(D.topics.find(t => t.id === b.dataset.tp)); };
   $('#td').onclick = e => { if (e.target.closest('[data-x]') || e.target === $('#td')) shut($('#td')); };
   $('#td').onclose = () => { try { history.replaceState(null, '', location.pathname); } catch (x) { } };
