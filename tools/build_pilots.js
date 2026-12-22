@@ -61,7 +61,7 @@ function pageFor(p, all, tpl, sh) {
     + '<div style="flex:1;min-width:240px"><h1 style="margin:4px 0 6px">' + esc(p.name) + '</h1>' + (role ? '<p style="font-size:1.1rem;margin:0 0 6px"><b>' + esc(role) + '</b></p>' : '') + (p.tagline && p.tagline !== role ? '<p class="mute" style="margin:0">' + esc(p.tagline) + '</p>' : '') + '</div></div>'
     + (facts.length ? '<dl style="margin:26px 0;display:grid;grid-template-columns:max-content 1fr;gap:8px 20px">' + facts.map(f => '<dt><b>' + esc(f[0]) + '</b></dt><dd style="margin:0">' + esc(f[1]) + '</dd>').join('') + '</dl>' : '')
     + (p.about ? '<h2>About ' + esc(p.name.split(' ')[0]) + '</h2><p style="white-space:pre-line">' + esc(p.about) + '</p>' : '')
-    + (p.tip ? '<blockquote style="margin:22px 0;padding:12px 18px;border-radius:4px 14px 14px 14px;background:#D3E7FF"><b>' + esc(p.name.split(' ')[0]) + '\'s top tip:</b> ' + esc(p.tip) + '</blockquote>' : '')
+    + (p.tip ? '<blockquote style="margin:22px 0;padding:12px 18px;border-radius:4px 14px 14px 14px;background:#E8EDF4"><b>' + esc(p.name.split(' ')[0]) + '\'s top tip:</b> ' + esc(p.tip) + '</blockquote>' : '')
     + (p.results.length ? '<h2>Application results</h2><ul>' + p.results.map(x => '<li>' + esc(x.n) + ': ' + esc(OUTC[x.o] || x.o) + (x.y ? ' (' + esc(x.y) + ')' : '') + '</li>').join('') + '</ul>' : '')
     + (p.helps.length ? '<h2>How ' + esc(p.name.split(' ')[0]) + ' can help you</h2><ul>' + p.helps.map(h => '<li>' + esc(h) + '</li>').join('') + '</ul>' : '')
     + (p.edu.length ? '<h2>Education</h2><ul>' + p.edu.map(h => '<li>' + esc(h) + '</li>').join('') + '</ul>' : '')
